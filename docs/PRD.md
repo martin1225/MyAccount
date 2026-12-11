@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft v0.2 — Phase 1 (Scope & PRD) |
+| **Status** | Draft v0.3 — Phase 1 (Scope & PRD) |
 | **Last updated** | 2026-12-11 |
 | **Market** | Malaysia |
 | **Next phase** | Phase 2 — Accounting design (chart of accounts, entry rules, tax rules, report logic) |
@@ -15,10 +15,10 @@
 
 Users record what happened in their business in plain language ("I sold food, customer paid cash", "I bought ingredients"). MyAccount turns that into proper double-entry bookkeeping behind the scenes, issues sales documents (invoice, cash sale, delivery order, etc.) and produces the standard financial reports (Profit & Loss, Balance Sheet, Cash Flow).
 
-Data is stored in the **user's own Google Sheet**, which makes setup simple, keeps the data owned by the user, and lets them share it with an accountant.
+Data is stored in the **owner's own Google Sheet**, created automatically in their Google Drive. The data stays owned by the user, and they can share it with an accountant. Setup must be possible **on a phone only, by someone who is not tech-savvy** (our test user: a 50-year-old uncle with no computer).
 
 ### 1.1 Goals
-1. A non-accountant can set up the books and record their first transaction in **under 10 minutes**.
+1. A non-accountant can set up the app **on a phone alone in about 3 minutes** (no computer, no copy-paste, no API keys) and record their first transaction within **10 minutes**.
 2. Recording an expense from a receipt photo takes **under 30 seconds** (AI pre-fill + confirm).
 3. The books are **always correct by construction**: every entry balances, and nothing can be silently deleted.
 4. Reports are **understandable** to a beginner, yet **acceptable to an accountant** (standard structure, account codes, trial balance).
@@ -42,7 +42,7 @@ Data is stored in the **user's own Google Sheet**, which makes setup simple, kee
 | D-04 | Currency | Single currency: **RM (MYR)** | 2026-12-11 |
 | D-05 | Language | **3 languages, switchable in Settings**: English, Bahasa Melayu, 中文 | 2026-12-11 |
 | D-06 | Users | **Multiple users per company**, with roles | 2026-12-11 |
-| D-07 | AI provider | The free option with the most generous quota → **Google Gemini API (free tier, Flash-class model)**, behind a provider adapter so it can be switched later | 2026-12-11 |
+| D-07 | AI provider | **Google Gemini (Flash-class model)** behind a provider adapter so it can be switched later. Cost model: see D-19 | 2026-12-11 |
 | D-08 | First target segments | **F&B** and **home-based solopreneur** → two chart-of-accounts templates | 2026-12-11 |
 | D-09 | Entry wording (A1) | Plain language allowed, but **must not create wrong accounting concepts** (see §6) | 2026-12-11 |
 | D-10 | Document numbering | `PREFIX-YYMM-####`, e.g. `INV-2612-0001` (see §8) | 2026-12-11 |
@@ -50,8 +50,11 @@ Data is stored in the **user's own Google Sheet**, which makes setup simple, kee
 | D-12 | App name | **MyAccount** | 2026-12-11 |
 | D-13 | Open questions Q1–Q7 | Proposed defaults accepted (see §14) | 2026-12-11 |
 | D-14 | Role permissions | Owner / Staff / Accountant-Viewer permissions approved as in §11 | 2026-12-11 |
-| D-15 | Secrets & data access | **Only the Owner holds the Google Sheet and the API keys.** Other roles reach the data only through the app, never through Google. Achieved with a **Google Apps Script companion** that runs as the Owner (see §11) | 2026-12-11 |
-| D-16 | Login for Staff / Accountant | **App-managed accounts** (username + password, created by the Owner). No Google account needed | 2026-12-11 |
+| D-15 | Secrets & data access | **Only the Owner's Google account holds the data; no phone holds any key.** Other roles reach the data only through the app, never through Google. Achieved with a small **MyAccount server** (see §11). *Supersedes the earlier Apps Script idea, which was too hard to set up from a phone* | 2026-12-11 |
+| D-16 | Login | **Owner:** "Continue with Google". **Staff / Accountant:** invited by the Owner via a WhatsApp link, then set their own PIN. No Google account needed | 2026-12-11 |
+| D-17 | Setup | Phone-only, ~3 minutes, no copy-paste (see §11.4) | 2026-12-11 |
+| D-18 | Storage architecture | **Option A:** MyAccount server + owner's Google Sheet as the database. The data layer is built so it can move to a hosted database (Option B) later without rewriting the app | 2026-12-11 |
+| D-19 | AI cost model | **Built-in AI by default** (MyAccount pays, Gemini **paid tier**, monthly scan limit per company, default 100). **Optional "use my own key"** for the Owner in Advanced settings, which removes the limit | 2026-12-11 |
 
 ---
 
@@ -64,9 +67,9 @@ Legend: **MVP** = first release · **v1.1** = next release after MVP · **Later*
 | ID | Requirement | Release |
 |---|---|---|
 | R1 | PWA, installable, mobile-first | MVP |
-| R2 | Google Sheets as database (Owner's Google account), reached through an Apps Script companion; Sheet ID shown to the Owner in Settings | MVP |
+| R2 | Google Sheets as database (Owner's Google Drive), created automatically and reached through the MyAccount server; Sheet link shown to the Owner in Settings | MVP |
 | R3 | 5 fixed bottom tabs (WhatsApp-style) | MVP |
-| R4 | Photo / file upload → AI pre-fills entry; user's own AI API key in Settings | MVP |
+| R4 | Photo / file upload → AI pre-fills entry. Built-in AI by default; Owner may enter their own API key (D-19) | MVP |
 | R5 | Automatic double entry, suggested accounts, chart-of-accounts template with codes | MVP |
 | R6 | P&L, Balance Sheet, Cash Flow — view and export | MVP |
 | R7 | Issue sales documents (Invoice, DO, Cash Sale, etc.) | MVP |
@@ -160,9 +163,9 @@ Legend: **MVP** = first release · **v1.1** = next release after MVP · **Later*
 - ➕ Other entry (full list of entry types, §6)
 
 ### 5.3 Settings (in More tab)
-- **Connection** (all roles): company connection link (the Apps Script web-app URL), signed-in user, log out
-- **Google** (Owner only): Sheet ID and link, Drive folder for attachments, companion script version
-- **AI** (Owner only): provider (Gemini for MVP), API key — write-only, shown masked (`••••1234`), test connection
+- **Account** (all roles): who is signed in, change PIN, log out
+- **Google** (Owner only): connected Google account, open my Sheet, attachments folder in Drive, disconnect
+- **AI** (Owner only): scans used this month / limit; Advanced: "use my own API key" — write-only, shown masked (`••••1234`), test connection
 - **Company:** name, business structure, SSM registration no., address, phone, email, logo, financial year start
 - **Tax:** SST registered on/off, SST registration no., rate(s)
 - **e-Invoice:** on/off, TIN, MSIC code, business activity description (see §10)
@@ -214,7 +217,7 @@ v1.1 candidates: Customer deposit / advance received, refund to customer (Credit
 
 ## 7. AI capture (R4, C1–C4)
 
-**Flow:** Snap/upload → the app sends the file to the companion script, which calls the AI with the Owner's key (the key never reaches users' phones) → AI extracts fields → app proposes entry type + account → user reviews (low-confidence fields highlighted) → save → original file stored in Drive and linked.
+**Flow:** Snap/upload → the app sends the file to the MyAccount server, which calls the AI (built-in key, or the Owner's own key; no key ever reaches a phone) → AI extracts fields → app proposes entry type + account → user reviews (low-confidence fields highlighted) → save → original file stored in Drive and linked.
 
 **Extracted fields:** document type (receipt / bill / invoice), supplier name, date, document number, line items, subtotal, SST / service tax, total, payment method (if visible).
 
@@ -224,9 +227,11 @@ v1.1 candidates: Customer deposit / advance received, refund to customer (Credit
 - Duplicate warning when supplier + date + total match an existing entry.
 - Files: JPG, PNG, HEIC (converted), PDF. Images are compressed client-side before upload.
 
-**Gemini free tier caveats (to accept knowingly):**
-- Free-tier quotas and terms are set by Google and can change. The app must handle quota errors gracefully ("AI limit reached, please enter manually or try later").
-- On Google's free tier, submitted content may be used by Google to improve its products. Receipts can contain customer/supplier personal data. **Show a one-time notice in Settings**, and allow switching to a paid key later with no code change (provider adapter).
+**Usage & cost (D-19):**
+- Built-in AI runs on Gemini's **paid tier**, so receipts are not used by Google to improve its products.
+- Each company gets a monthly scan limit (default 100; adjustable by MyAccount). At the limit: "Monthly scan limit reached — enter manually, or add your own key in Settings." A paid plan with a higher limit may come later.
+- An Owner's own key is stored encrypted on the server and removes the limit. If it is a free-tier key, show a notice that Google may use submitted content to improve its products.
+- AI errors or quota errors always fall back gracefully to manual entry.
 
 ---
 
@@ -290,64 +295,67 @@ Each beginner-facing report has a **"What does this mean?"** help line per secti
 
 **Later — direct submission:**
 - Submit, cancel, and retrieve validation status and QR code through the MyInvois API.
-- This requires LHDN API credentials per taxpayer and document signing, and **cannot run safely from the browser alone**. It needs a server-side component — possibly the same Apps Script companion (§11), to be confirmed in Phase 5.
+- This requires LHDN API credentials per taxpayer and document signing, and **cannot run safely from the browser alone**. It will run on the MyAccount server (§11); design in Phase 5.
 
 **To verify in Phase 2:** the current LHDN implementation timeline, the exemption threshold for small businesses, and the consolidation rules. These have changed several times, so we'll check the official LHDN guidelines rather than assume.
 
 ---
 
-## 11. Multiple users, roles & security (R10, D-14 – D-16)
+## 11. Multiple users, roles, setup & security (R10, D-14 – D-18)
 
 ### 11.1 Roles (approved)
 
 | Role | Can do |
 |---|---|
-| **Owner** (superuser) | Everything, including settings, Google connection, API keys, users, void / reverse, period lock |
+| **Owner** (superuser) | Everything, including settings, Google connection, AI key, users, void / reverse, period lock |
 | **Staff** | Create entries and sales documents, scan receipts; cannot see reports, dashboard figures or settings, cannot void |
 | **Accountant / Viewer** | View all records and reports, export; cannot change anything |
 
-### 11.2 Architecture: Apps Script companion
+### 11.2 Architecture (Option A, D-18)
 
 ```
- Phones (PWA, any role)                Owner's Google account
- ┌──────────────┐   HTTPS + session    ┌──────────────────────────────┐
- │  MyAccount   │ ───────────────────► │ Apps Script web app          │
- │  (no keys,   │ ◄─────────────────── │  - login, roles, permissions │
- │  no Google   │                      │  - number lock               │
- │  access)     │                      │  - Gemini call (key here)    │
- └──────────────┘                      │        │            │        │
-                                       │   Google Sheet   Drive folder│
-                                       └──────────────────────────────┘
+ Phones (PWA, any role)          MyAccount server               Owner's Google account
+ ┌──────────────┐  HTTPS +       ┌─────────────────────────┐    ┌──────────────────────┐
+ │  MyAccount   │  session       │ - login, roles, checks  │    │ Google Sheet (data)  │
+ │  (no keys,   │ ─────────────► │ - document number lock  │ ──►│ Drive folder         │
+ │  no Google   │ ◄───────────── │ - AI calls (keys here)  │ ◄──│ (receipts, PDFs)     │
+ │  access)     │                │ - encrypted secrets     │    └──────────────────────┘
+ └──────────────┘                └─────────────────────────┘
 ```
 
-- The Owner's Google Sheet contains a **bound Apps Script**, deployed as a web app that **runs as the Owner**.
-- The PWA talks **only** to that web app. Staff and Accountants are **never shared on the Sheet or Drive**, so they cannot open or edit the data outside the app.
-- **Every permission check happens in the script, not on the phone**, so a modified app cannot bypass roles.
-- **Secrets** (AI API key, session-signing secret) are stored in the script's private Script Properties. They are set only through Owner-only screens, are write-only (never sent back to any phone), and are never written in the Sheet.
-- **The PWA needs no Google sign-in and no Google API key at all.** This also removes the Google app-verification problem.
-- **Document numbering** uses the script's lock, so two users issuing at the same moment always get different numbers.
+- When the Owner taps **"Continue with Google"**, the server creates the company's Google Sheet and Drive folder **in the Owner's own Drive** and keeps an encrypted permission to update them. It uses the narrowest Google permission: access only to the files MyAccount created.
+- **Business data lives only in the Owner's Sheet and Drive.** The server stores only what it needs to run: companies, users, sessions, encrypted Google permission, encrypted own AI key (if any), document number counters and AI usage counters. Receipt images pass through the server on their way to the AI and Drive, and are not kept.
+- Staff and Accountants are **never shared on the Sheet or Drive**. They can reach the data only through the app.
+- **Every permission check happens on the server**, so a modified app cannot bypass roles.
+- **Document numbering** is assigned by the server under a lock, so two users issuing at the same moment always get different numbers.
+- The Owner can **disconnect** at any time. MyAccount then loses access, and the data stays in their Drive.
+- The data layer is an interface ("repository"), so the storage can move to a hosted database (Option B) later.
 
 ### 11.3 Login
-- **Owner:** creates the Owner account during setup. Being the Google account owner, they can also reset any password from a "MyAccount" menu inside the Sheet (recovery path).
-- **Staff / Accountant:** username + password created by the Owner in the app; no Google account needed. Owner can reset passwords and disable users instantly.
-- Passwords are stored salted and hashed, never in plain text. Failed logins are rate-limited. Sessions expire (e.g. 30 days on a trusted phone) and are revoked when a user is disabled.
-- The app PIN (D3) is an extra lock on the phone itself.
-- Optional: the Owner may still give an accountant read-only access to the Sheet directly for year-end work.
+- **Owner:** "Continue with Google". Account recovery is handled by Google.
+- **Staff / Accountant:** Owner taps **"Invite staff"**, chooses the role, and sends the invite via WhatsApp. The staff member opens the link and sets their name and a 6-digit PIN. No Google account needed.
+- New phone or forgotten PIN: Owner taps "Reset" for that user and sends a new invite link.
+- Owner can disable a user instantly; their sessions end immediately.
+- PINs are stored salted and hashed; failed attempts are rate-limited, then locked.
 - Every record stores **created by / created at / last changed by / changed at**.
+- Optional: the Owner may still give an accountant read-only access to the Sheet directly for year-end work.
 
-### 11.4 Setup flow (Owner, once)
-1. Open the MyAccount template link → **Make a copy** (Sheet + script land in the Owner's Google Drive).
-2. Click **Deploy** in the Sheet's MyAccount menu (one Google permission prompt, approved by the Owner).
-3. Copy the connection link into the PWA → create the Owner login → setup wizard (A2).
-4. Invite staff: the Owner creates their logins and shares the connection link (or a QR code).
+### 11.4 Setup flow — phone only, ~3 minutes (D-17)
+1. Open the MyAccount link (e.g. sent on WhatsApp). An animated guide shows how to "Add to Home Screen". (Android offers to install automatically; iPhone needs Share → Add to Home Screen.)
+2. Choose language → tap **"Continue with Google"** → **Allow**.
+3. Answer 5 questions: business name; F&B or home-based; sole proprietor or Sdn Bhd; start date; cash in hand and bank balance today.
+4. Done — the Sheet, chart of accounts and Drive folder are created automatically. Optional prompts: add logo, set PIN, invite staff.
+
+No copy-paste, no Sheet ID, no API key, no computer.
 
 ### 11.5 Trade-offs (accepted)
 | Trade-off | Mitigation |
 |---|---|
-| Each request takes ~1–3 s (Apps Script response time) | Cache data on the phone, batch writes, optimistic UI |
-| Apps Script has daily quotas and run-time limits per Google account | Ample for a small business; quota errors handled gracefully |
-| The web app URL is reachable by anyone who has it | Every call except login requires a valid session token; rate limiting |
-| Script updates: each Owner has their own copy | App checks the script version and guides the Owner through updating (Phase 5 to decide: library vs. re-copy) |
+| We run and secure a server | Small, stateless where possible; managed platform with a free / low-cost tier (chosen in Phase 5); security review before launch |
+| All customers' Google requests share one Google project's per-minute quota | Cache on server and phone, batch writes; request quota increase as we grow; move to Option B if needed |
+| Google app review (OAuth consent screen) before public launch | Narrowest permission (app-created files only) → lighter review; needs domain, privacy policy, terms |
+| We process personal data (staff, customers on receipts/invoices) | PDPA-compliant privacy notice; keep no business data on the server; encrypt secrets |
+| Built-in AI costs money | Monthly scan limit; own-key option; possible paid plan later |
 
 ## 12. Non-functional requirements
 
@@ -356,9 +364,11 @@ Each beginner-facing report has a **"What does this mean?"** help line per secti
 | Devices | Android Chrome & iOS Safari (latest 2 versions); desktop Chrome/Edge usable |
 | Performance | Dashboard loads in < 3 s for a company with 5,000 entries |
 | Scale (MVP target) | Up to ~20,000 journal lines per company, up to 5 users |
-| Data ownership | All business data stays in the Owner's Google Sheet / Drive; no MyAccount-hosted server in MVP |
-| Google permissions | Only the Owner grants Google permissions (to their own copy of the script); the PWA requests none |
-| Secrets | AI API key and signing secret held only in the script's Script Properties; never on phones, never in the Sheet; Owner-only and write-only |
+| Data ownership | All business data stays in the Owner's Google Sheet / Drive; the MyAccount server keeps only accounts, sessions, encrypted secrets and counters |
+| Google permissions | Only the Owner grants Google permission, limited to files MyAccount created |
+| Secrets | Google permission and own AI key encrypted on the server; never on phones, never in the Sheet; own key is Owner-only and write-only |
+| Setup | Completed on a phone alone in ~3 minutes; usability-tested with non-tech-savvy users aged 50+ |
+| Privacy | PDPA-compliant privacy notice and terms; data deletion on request |
 | Integrity | Every saved entry balances (Dr = Cr); no hard delete; Sheet data tabs protected from casual editing |
 | Language | All UI text translatable (EN / BM / 中文); numbers & dates in Malaysian format; currency RM with 2 decimals |
 | Accessibility | Large tap targets, readable font sizes, works one-handed |
@@ -371,9 +381,10 @@ Each beginner-facing report has a **"What does this mean?"** help line per secti
 |---|---|---|
 | Google Sheets is slow / rate-limited for large data | Slow app | Cache on device, batch writes, design data layer to swap to a real database later |
 | Owner edits the Sheet directly and breaks the books | Wrong reports | Only the Owner has Sheet access; protected ranges, validation, "repair" warning |
-| Multi-user race conditions (numbering) | Duplicate document numbers | Script lock (§11.2) |
-| Apps Script quotas / latency | Slow or failed requests | §11.5 |
-| Gemini free-tier quota or terms change | AI capture stops | Graceful fallback to manual entry; provider adapter |
+| Multi-user race conditions (numbering) | Duplicate document numbers | Server-side lock (§11.2) |
+| Server security breach | Access to Google permissions / keys | Encryption at rest, least-privilege Google scope, security review, Owner can disconnect |
+| Shared Google quota as we grow | Slow or failed requests | §11.5 |
+| AI cost grows faster than expected | Cost to MyAccount | Monthly scan limit, own-key option, provider adapter |
 | e-Invoice rules change | Non-compliance | Toggle + verify rules each phase; direct submission deferred |
 | Plain-language wording misleads users | Wrong books | §6 wording rules; accountant review of all 3 languages |
 
@@ -387,7 +398,7 @@ All proposed defaults accepted on 2026-12-11 (D-13).
 |---|---|---|
 | Q1 | Business structures supported | Sole proprietor + Sdn Bhd |
 | Q2 | Running number restarts every month? | Yes, per document type |
-| Q3 | Who holds the AI API key? | One company key, set by the Owner only, held by the Apps Script companion (superseded by D-15) |
+| Q3 | Who holds the AI API key? | Built-in key by default; optional own key set by the Owner only, stored encrypted on the server (superseded by D-15, D-19) |
 | Q4 | Document print language | Separate company setting |
 | Q5 | 中文 | Simplified Chinese |
 | Q6 | Can Staff see dashboard figures? | No; Staff see only their own recent entries |
@@ -398,4 +409,4 @@ All proposed defaults accepted on 2026-12-11 (D-13).
 1. **Phase 2 — Accounting design:** full chart of accounts for both templates (codes and names in 3 languages), final entry-type rules, SST handling, report formulas, and verification of the current e-Invoice rules.
 2. **Phase 3 — Data design:** Google Sheet tabs and columns.
 3. **Phase 4 — UX:** wireframes for the key flows.
-4. **Phase 5 — Architecture:** tech stack, Apps Script API design, session security, AI adapter, script update mechanism, e-Invoice submission plan.
+4. **Phase 5 — Architecture:** tech stack & hosting, server API design, Google permission handling, session security, AI adapter & cost estimate, e-Invoice submission plan.
