@@ -192,7 +192,7 @@ Legend: **MVP** = first release · **v1.1** = next release after MVP · **Later*
 6. All wording is reviewed in all 3 languages by someone with accounting knowledge before release.
 
 ### 6.2 MVP entry types
-Account names below are indicative; final codes are defined in Phase 2.
+Final account codes and double-entry rules: see [ACCOUNTING_DESIGN.md](ACCOUNTING_DESIGN.md) §3–§4.
 
 | Group | Plain wording (EN) | Accounting term | Affects profit? | Double entry (Dr / Cr) |
 |---|---|---|---|---|
