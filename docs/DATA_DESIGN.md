@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| **Status** | Draft v0.1 |
+| **Status** | Draft v0.1 — DQ1–DQ4 accepted 2026-12-11 |
 | **Last updated** | 2026-12-11 |
 | **Depends on** | [PRD.md](PRD.md) v0.4 · [ACCOUNTING_DESIGN.md](ACCOUNTING_DESIGN.md) v0.1 |
-| **Next phase** | Phase 4 — UX (screens and key flows) |
+| **Next phase** | Phase 4 — UX → [UX_DESIGN.md](UX_DESIGN.md) |
 
 This document defines how MyAccount stores its data in the Owner's Google Drive: which files exist, who can open them, the tabs and columns of each file, how records are identified, and how staff entries are locked into the Main Books.
 
