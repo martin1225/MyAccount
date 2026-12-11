@@ -5,7 +5,7 @@
 | **Status** | v0.4 — Phase 1 complete (scope agreed) |
 | **Last updated** | 2026-12-11 |
 | **Market** | Malaysia |
-| **Next phase** | Phase 2 — Accounting design → see [ACCOUNTING_DESIGN.md](ACCOUNTING_DESIGN.md) |
+| **Next phase** | Phase 4 — UX. Done: Phase 2 [ACCOUNTING_DESIGN.md](ACCOUNTING_DESIGN.md), Phase 3 [DATA_DESIGN.md](DATA_DESIGN.md) |
 
 ---
 
@@ -441,7 +441,7 @@ All proposed defaults accepted on 2026-12-11 (D-13).
 
 ## 15. Next steps
 
-1. **Phase 2 — Accounting design:** in progress → [ACCOUNTING_DESIGN.md](ACCOUNTING_DESIGN.md).
-2. **Phase 3 — Data design:** Google Sheet tabs and columns.
+1. **Phase 2 — Accounting design:** draft → [ACCOUNTING_DESIGN.md](ACCOUNTING_DESIGN.md) (pending accountant review).
+2. **Phase 3 — Data design:** draft → [DATA_DESIGN.md](DATA_DESIGN.md).
 3. **Phase 4 — UX:** wireframes for the key flows.
 4. **Phase 5 — Architecture:** tech stack & static hosting, Google permission handling (incl. opening shared files), on-device text recognition, Smart Scan adapter, sync & locking.

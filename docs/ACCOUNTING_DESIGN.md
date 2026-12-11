@@ -5,7 +5,7 @@
 | **Status** | Draft v0.1 — **needs review by a Malaysian accountant before build** |
 | **Last updated** | 2026-12-11 |
 | **Depends on** | [PRD.md](PRD.md) v0.4 |
-| **Next phase** | Phase 3 — Data design (Google Sheet layout) |
+| **Next phase** | Phase 3 — Data design → [DATA_DESIGN.md](DATA_DESIGN.md) |
 
 This document defines the accounting rules MyAccount follows behind the scenes: account codes, the double entry for every entry type, tax handling and how each report is calculated. Users never see most of this; developers and accountants do.
 
