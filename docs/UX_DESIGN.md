@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| **Status** | Draft v0.1 |
+| **Status** | Draft v0.2 — UQ1–UQ5 accepted 2026-12-13 |
 | **Last updated** | 2026-12-11 |
 | **Depends on** | [PRD.md](PRD.md) v0.4 · [ACCOUNTING_DESIGN.md](ACCOUNTING_DESIGN.md) · [DATA_DESIGN.md](DATA_DESIGN.md) |
 | **Wireframes** | Clickable canvas (private to the product owner): https://claude.ai/artifact/19ju6ABTkMz9Q9RN1jhhQw |
-| **Next phase** | Phase 5 — Technical architecture |
+| **Next phase** | Phase 5 — Architecture → [ARCHITECTURE.md](ARCHITECTURE.md) |
 
 ---
 
