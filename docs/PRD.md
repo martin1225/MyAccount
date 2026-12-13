@@ -359,7 +359,7 @@ Each beginner-facing report has a **"What does this mean?"** help line per secti
 - **Live reports:** the dashboard and reports read the Main Books **plus all Staff Inboxes together**, so a staff entry shows up immediately for the Owner and the Accountant.
 - **Locking:** when the Owner's app opens, it copies new staff entries into the Main Books and marks them locked in the Inbox. Before that, staff can still correct their own entries; every change is logged. Home shows e.g. "5 staff entries not yet locked".
 - **Document numbers** never need coordination thanks to per-person series (D-20).
-- **Google permission:** the narrowest permission — access only to files MyAccount created or the user opened with it. Phase 5 answer: staff and Accountant pick the shared files once in Google's file picker during the invite step (ARCHITECTURE §4.3; confirmed in spike S1).
+- **Google permission:** the narrowest permission — access only to files MyAccount created or the user opened with it. Phase 5 answer: staff and Accountant pick the shared files once in Google's file picker during the invite step (ARCHITECTURE §4.3; to be confirmed in spike S1).
 
 ### 11.3 Login
 - Everyone signs in with **Google**, so account recovery is handled by Google.
