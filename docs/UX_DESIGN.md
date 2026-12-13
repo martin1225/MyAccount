@@ -41,6 +41,8 @@
 | Info | `#1D4ED8` on `#E6EEFD` | "Not yet locked" staff entries |
 | Font | Inter (Latin) + system CJK font for 中文 | |
 | Radius | 14–20px cards, pill buttons | |
+| Tab bar | Floating frosted-glass capsule (iOS-style "liquid glass"): translucent white, blur, soft shadow; separate round green **+** button beside it | |
+| Selected tab | Tinted green pill behind the tab + filled / bolder icon + bold dark-green label (`aria-current="page"`) — never colour alone | |
 
 The final visual design (logo, brand colour) can be refined in Phase 6; the wireframes fix layout and wording.
 
@@ -73,10 +75,12 @@ Canvas link anchors: append `#artboard-<name>` to the canvas URL (e.g. `#artboar
 |---|---|---|---|---|---|
 | S1 | Welcome | `Setup1` | Owner, staff | Language + sign in | 3 language buttons, **Continue with Google**, "your books stay in your Google Drive", Add-to-Home-Screen tip |
 | S2 | Setup questions | `Setup2` | Owner | Create the books | 1 name · 2 kind (F&B / home-based) · 3 structure (sole prop / Sdn Bhd) · 4 start date + new / already running · 5 cash and bank today → **Create my books** |
-| S3 | Home (Owner) | `Main` | Owner | Health at a glance | Money you have now (by account), profit this month, customers owe you, you owe suppliers, **Needs your attention**, recent entries |
+| S3 | Home (Owner) | `Main` | Owner | Health at a glance | Money you have now (by account), profit this month with a **"you keep 71 sen of every RM1" meter**, customers owe you, you owe suppliers, **line chart of cash + bank through the month** (tap a dot for the day), **Needs your attention**, **ranked bars "Where your money went"** (costs by category, amount + %), recent entries |
 | S4 | Money | `Money` | Owner, accountant | Every entry | Account balances, search, filters (All · Sales · Costs & expenses · Owner · To check), entries grouped by day with badges |
 | S5 | Sales | `Sales` | Owner, accountant | Documents, customers, products | Documents / Customers / Products tabs, "customers owe you" summary, document status badges (Paid, Part paid, Delivered · invoiced) |
-| S6 | Reports | `Reports` | Owner, accountant | Understand the numbers | Period chips, P&L / Balance Sheet / Cash Flow switch, **What does this mean?** box, Who owes me, Who I owe, accountant reports, Export PDF / Excel |
+| S6 | Reports — Simple | `Reports` | Owner, accountant | Understand the numbers | **Simple / Professional switch**, period chips, P&L / Balance Sheet / Cash Flow switch, **What does this mean?** box, Who owes me, Who I owe, Export PDF / Excel |
+| S6b | Reports — Professional | `ReportsPro` | Owner, accountant | See every account | Same switch; jump chips (P&L · Balance Sheet · Cash Flow · Trial Balance); every account with its code and amount, section totals, margins; balanced trial balance; links to general ledger and journal. Every account row opens S6c |
+| S6c | General ledger | `Ledger` | Owner, accountant | Drill down to entries | Account chips, opening / closing balance, entries with running balance (Dr / Cr), tap an entry to see its full journal lines, open the document, or void with a reason |
 | S7 | More | `More` | All (filtered by role) | Settings and help | Business details, staff & access, suppliers, categories, language, documents, SST, e-Invoice, scanning, PIN, open Google Sheet, Advanced mode, glossary, sign out |
 | S8 | + menu | `Add` | Owner, staff | Start any entry | Scan (largest), New sale, New expense, Upload, Something else |
 | S9 | Check the details | `ScanReview` | Owner, staff | Confirm a scan | Photo, scan method badge, entry type with profit label, supplier, date (yellow = check), total, paid from (Cash / bank / Not paid yet), suggested category with reason, effect preview, **Save** |
@@ -151,3 +155,11 @@ Canvas link anchors: append `#artboard-<name>` to the canvas URL (e.g. `#artboar
 | UQ3 | Biggest action in the **+** menu is **Scan a receipt or bill** | Yes |
 | UQ4 | Every entry shows a "When you save, this will…" preview, even for experienced users (can be collapsed in Advanced mode) | Yes |
 | UQ5 | Green as the brand colour for the wireframes and MVP | Yes, refine later |
+
+## 8. Changes after review (2026-12-13)
+
+| # | Feedback | Change |
+|---|---|---|
+| R1 | Selected tab not obvious | Floating glass tab bar; selected tab gets a tinted pill, filled icon and bold label |
+| R2 | Add graphics to the dashboard | Profit meter ("you keep 71 sen of every RM1"), line chart of cash + bank through the month, ranked bars of costs by category. Ranked bars were chosen over a pie chart because amounts are easier to compare on one baseline. Each chart has a plain-language caption and a "See as list" / "Details" link |
+| R3 | No professional view of all expenses and details | Simple / Professional switch on Reports. Professional shows every account with codes, the trial balance, and drills down to the general ledger and each entry's journal lines. Available to the Owner and Accountant, without turning on Advanced mode |
