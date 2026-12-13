@@ -1,0 +1,46 @@
+# Tests the sign-in helper on every change, and publishes it to Cloudflare once
+# the setup values are in the repo (see docs/setup/SETUP_GUIDE.md, step 4).
+name: Sign-in helper
+
+on:
+  push:
+    branches: [claude/vibrant-pascal-0c2lk7, main]
+    paths: ["worker/**", ".github/workflows/auth-helper.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+        working-directory: worker
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      HAS_SETUP: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.GOOGLE_CLIENT_SECRET != '' && vars.GOOGLE_CLIENT_ID != '' }}
+    steps:
+      - name: Setup values missing
+        if: env.HAS_SETUP != 'true'
+        run: echo "::notice::Skipping publish. Add the values from docs/setup/SETUP_GUIDE.md step 4, then re-run."
+      - uses: actions/checkout@v4
+        if: env.HAS_SETUP == 'true'
+      - uses: cloudflare/wrangler-action@v3
+        if: env.HAS_SETUP == 'true'
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker
+          secrets: |
+            GOOGLE_CLIENT_SECRET
+          command: deploy --var GOOGLE_CLIENT_ID:${{ vars.GOOGLE_CLIENT_ID }}
+        env:
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}

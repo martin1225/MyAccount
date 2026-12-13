@@ -1,0 +1,11 @@
+# MyAccount sign-in helper. Deployed by .github/workflows/auth-helper.yml.
+name = "myaccount-auth"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+# The app's address (scheme + host, no path). Comma-separate to add more.
+ALLOWED_ORIGIN = "https://martin1225.github.io"
+# GOOGLE_CLIENT_ID is passed in at deploy time from the GitHub repository variable.
+# GOOGLE_CLIENT_SECRET is a Cloudflare secret, set at deploy time from the GitHub secret.

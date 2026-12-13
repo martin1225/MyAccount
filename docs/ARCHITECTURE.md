@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft v0.1 |
+| **Status** | Draft v0.2 — TQ1–TQ5 accepted; sign-in helper and GitHub Pages added 2026-12-13 |
 | **Last updated** | 2026-12-13 |
 | **Depends on** | [PRD.md](PRD.md) v0.4 · [ACCOUNTING_DESIGN.md](ACCOUNTING_DESIGN.md) · [DATA_DESIGN.md](DATA_DESIGN.md) · [UX_DESIGN.md](UX_DESIGN.md) |
 | **Next phase** | Phase 6 — Build (starts with the technical spikes in §11) |
@@ -13,7 +13,7 @@
 
 | # | Constraint | Source |
 |---|---|---|
-| C1 | **RM0 running cost**: no server, no AI bill | PRD D-15, D-19 |
+| C1 | **RM0 running cost**: no paid server, no AI bill. One stateless sign-in helper on Cloudflare's free plan is allowed (PRD D-22) | PRD D-15, D-19, D-22 |
 | C2 | **Phone-only setup in ~3 minutes** for a non-technical 50-year-old | PRD D-17 |
 | C3 | Data lives only in the **Owner's Google Drive** | PRD D-18 |
 | C4 | Multiple users with roles, enforced by **Google file sharing** | PRD §11 |
@@ -38,13 +38,14 @@
 │  Platform adapters: Google sign-in · Sheets · Drive · Picker ·             │
 │                     Basic Scan (on-device) · Smart Scan (Gemini) ·         │
 │                     PDF · Share (WhatsApp) · Camera                        │
-└──────────────┬───────────────────────────────┬────────────────────────────┘
-               │ HTTPS, user's own Google token │ HTTPS, Owner's own key
-       Google Sheets / Drive APIs        Gemini API (Smart Scan only)
-       (Owner's Drive files)
+└───────┬──────────────────────┬───────────────────────────┬────────────────┘
+        │ sign-in only         │ user's own Google token    │ Owner's own key
+  Sign-in helper         Google Sheets / Drive APIs    Gemini API
+  (Cloudflare Worker,    (Owner's Drive files)         (Smart Scan only)
+   free, stores nothing)
 ```
 
-Static files are served from free hosting. No MyAccount server ever sees business data or credentials.
+Static files are served from GitHub Pages. The only MyAccount-run code outside the phone is the sign-in helper (§4.2): it holds the Google client secret, exchanges and renews sign-ins, stores nothing and never sees business data.
 
 ---
 
@@ -65,7 +66,8 @@ Static files are served from free hosting. No MyAccount server ever sees busines
 | Smart Scan | Gemini REST API behind a `ScanProvider` adapter | Owner's own free key; switchable provider |
 | PDF | **pdf-lib**, with a subset Noto Sans / Noto Sans SC font loaded only when needed | Documents in all 3 languages, generated on the phone |
 | Share | Web Share API (files) → WhatsApp / email | Native share sheet on Android and iOS |
-| Hosting | **Cloudflare Pages** (free plan) — GitHub Pages as fallback | Free, global CDN, HTTPS, custom domain optional |
+| Hosting | **GitHub Pages** (public repo, free), auto-published by GitHub Actions on every push | Free, HTTPS, no account beyond GitHub; custom domain optional |
+| Sign-in helper | **Cloudflare Worker** (free plan: 100,000 requests/day), plain JavaScript, auto-published by GitHub Actions | Keeps users signed in for months (§4.2) |
 | CI | GitHub Actions | Lint, unit tests, end-to-end tests, deploy |
 | Tests | Vitest, fast-check (property tests), Playwright, MSW (fake Google APIs) | §10 |
 
@@ -74,21 +76,35 @@ Static files are served from free hosting. No MyAccount server ever sees busines
 ## 4. Google integration
 
 ### 4.1 One-time setup by the product owner (us, not end users)
+Click-by-click guide: [setup/SETUP_GUIDE.md](setup/SETUP_GUIDE.md).
+
 1. Create a Google Cloud project **with no billing account attached**, so going over a quota can only fail with an error, never cost money. (Google's page says it plans to start charging for quota overages later in 2026; confirm how that applies to projects with no billing account.)
 2. Enable the Google Sheets API, Google Drive API and Google Picker API.
 3. OAuth consent screen: External, production. Scopes: `openid`, `email`, `profile`, **`drive.file`** only.
    - `drive.file` is **non-sensitive** → the lighter verification process. The Sheets scope `spreadsheets` is **sensitive** and is not used.
    - Needs a homepage, privacy policy and terms on our (free) site.
-4. Web OAuth client ID (authorised origin = the app's address).
+4. Web OAuth client ID (authorised origin = the app's address). Its client secret goes only to the sign-in helper (Cloudflare secret, set from a GitHub secret).
+6. Publish the app to **In production**: in Testing mode Google's refresh tokens expire after 7 days.
 5. Browser API key for the Picker, restricted to the Picker API and the app's address.
 
-### 4.2 Sign-in and access tokens
-- **Google Identity Services, token model.** The user signs in; the app gets an **access token valid for about 1 hour**. A browser-only app gets **no refresh token**.
-- **Renewal without bothering the user:**
-  - The app renews the token silently when it has under 10 minutes left, triggered by **the user's next tap** (a popup started by a tap isn't blocked by the browser). The user has already consented, so it usually just flashes and closes.
-  - If a call fails with 401: a calm banner, "Tap to reconnect to Google". One tap; the action they were doing continues.
-- **iPhone home-screen apps** handle sign-in popups unreliably. Spike S2 (§11) tests this. Fallback: a full-page redirect sign-in (plain OAuth 2.0 implicit flow), which works in standalone mode.
-- The token lives **in memory only**, never in storage.
+### 4.2 Sign-in and staying signed in (D-22)
+Other apps keep users signed in for months because their server holds a Google **refresh token**, which needs the app's client secret. A secret can't live in a public web app, so MyAccount uses a tiny **sign-in helper** (`worker/`).
+
+| Step | What happens |
+|---|---|
+| First sign-in | Google Identity Services **code model** (popup). The phone receives a one-time code and sends it to the helper's `/exchange`. |
+| Helper | Swaps the code (plus the client secret) at Google for an access token (~1 hour) and a refresh token. Returns the access token and the refresh token **sealed** (AES-GCM, key derived from the client secret) as an opaque `session`. |
+| Phone | Keeps the access token **in memory only** and the sealed session in IndexedDB. |
+| Renewal | Before the access token expires (or on a 401), the phone calls `/refresh` with the session and gets a new access token. **No pop-up, no tap.** |
+| Sign out | `/revoke` cancels the refresh token at Google; the phone deletes the session and cache. |
+| Signed out by Google | If the user removes access in their Google Account, or doesn't use the app for ~6 months, the helper answers `session_invalid` → the app shows "Sign in with Google" again. |
+
+Properties of the helper:
+- **Stateless**: no database, no logs of tokens; nothing to back up.
+- **Locked to the app's address** (CORS allow-list); request size capped; Google's error details are never passed back.
+- The phone never holds a raw refresh token; a copied session works only through the helper, and **changing the client secret signs everyone out** (emergency switch).
+- Cost: each user uses about 10–30 helper calls a day, so the free 100,000/day covers thousands of active users.
+- If the helper is down: the app falls back to the 1-hour sign-in (token model); users just sign in again more often.
 
 ### 4.3 Who can open which file (`drive.file`)
 - Files the **Owner's app creates** are automatically accessible to the Owner's app.
@@ -184,7 +200,8 @@ Sheets API limits: **300 read + 300 write requests per minute per project, 60 pe
 | Staff tampering with locked entries | Main Books copy wins; changes after locking are flagged (DATA_DESIGN §6) |
 | Malicious text in shared Lists (XSS) | React escapes all text; no raw HTML rendering; strict Content Security Policy (only our own scripts plus Google's sign-in and Picker) |
 | Formula injection in Sheets / Excel | Raw values on write; prefixed cells on export |
-| Lost or shared phone | App PIN; Google token in memory only; Smart Scan key encrypted with the PIN; Owner can remove a user (un-share) instantly |
+| Lost or shared phone | App PIN; Google access token in memory only; sign-in session sealed and usable only through the helper; Smart Scan key encrypted with the PIN; Owner can remove a user (un-share) instantly; user can remove MyAccount in their Google Account |
+| Sign-in helper misused or secret leaked | Allow-list of the app's address; stateless; rotate the client secret in Google Cloud → all sessions stop working; Cloudflare token limited to Workers |
 | Leaked Gemini key | Owner's own key, restricted to the Gemini API; removable in AI Studio |
 | Third-party tracking | No analytics or crash-reporting services in MVP. "Send diagnostics" lets a user share an error log by WhatsApp or email when they choose to |
 | PDPA | Privacy notice; MyAccount stores nothing; all data stays in the Owner's Drive |
@@ -215,7 +232,7 @@ These prove the riskiest assumptions before building on them. Each has a fallbac
 | # | Spike | Pass when | Fallback |
 |---|---|---|---|
 | S1 | Staff access via **filtered Google Picker**; staff upload into a shared subfolder | Staff opens Lists + own Inbox with one Picker selection; photo upload works | Staff photos stored in their own Drive and shared to the Owner |
-| S2 | **Sign-in and hourly token renewal** in iPhone home-screen mode and Android | Sign-in and silent renewal work in both | Full-page redirect sign-in |
+| S2 | **First sign-in pop-up + helper renewal** in iPhone home-screen mode and Android | Sign-in works in both; renewal needs no tap | Redirect-mode sign-in with the helper receiving the code |
 | S3 | **Gemini from the browser** (cross-origin call with the Owner's key) | Structured JSON returned for 10 sample receipts | Defer Smart Scan; Basic Scan only |
 | S4 | **Basic Scan speed and accuracy** on a mid-range Android phone | ≤ 5 s; total found on ≥ 8 of 10 clear printed receipts | Ask the user to type the total; still attach the photo |
 | S5 | **Chinese PDF** font size and rendering | 中文 invoice under ~1 MB extra download, renders on both platforms | Bilingual PDF with an English item description |
@@ -235,7 +252,11 @@ app/
     ui/            screens (tabs, setup, entry, documents, reports), components (TabBar, charts)
     i18n/          en.json, ms.json, zh.json
   e2e/             Playwright tests + fake Google API
-docs/              PRD, design documents
+  (app/ is created in M1)
+worker/            sign-in helper (Cloudflare Worker) + tests
+site/              website: home, privacy policy, terms (later: the built app)
+.github/workflows/ auto-publish website and helper
+docs/              PRD, design documents, setup/SETUP_GUIDE.md
 ```
 
 ---
@@ -259,7 +280,7 @@ docs/              PRD, design documents
 
 | Item | When | Cost |
 |---|---|---|
-| A Google account to own the Google Cloud project and OAuth client (MyAccount's, not a customer's) | Before M0 | Free |
+| Follow [setup/SETUP_GUIDE.md](setup/SETUP_GUIDE.md) (~30 min): GitHub Pages switch, Google Cloud project, free Cloudflare account, codes into GitHub | Before M0 | Free |
 | Optional custom domain (e.g. myaccount.my) | Before Google verification | ~RM50 / year |
 | A Malaysian accountant for the reviews (ACCOUNTING_DESIGN §10, M4) | M2–M4 | — |
 | 5 target users for usability sessions | M1 and M7 | — |
@@ -267,19 +288,22 @@ docs/              PRD, design documents
 
 ---
 
-## 15. Decisions needed
+## 15. Decisions (accepted 2026-12-13)
 
 | # | Question | Proposal |
 |---|---|---|
-| TQ1 | Stack: TypeScript + React + Vite PWA | Yes |
-| TQ2 | Hosting: Cloudflare Pages free plan | Yes |
-| TQ3 | Google Cloud project with **no billing account** (quota overruns fail instead of costing money) | Yes |
-| TQ4 | Start Phase 6 with the six spikes before building features | Yes |
-| TQ5 | No analytics / crash reporting in MVP (privacy and zero cost); user-initiated "Send diagnostics" only | Yes |
+| TQ1 | Stack: TypeScript + React + Vite PWA | **Accepted** |
+| TQ2 | Hosting: ~~Cloudflare Pages~~ **GitHub Pages**, plus the Cloudflare sign-in helper | **Accepted (changed)** |
+| TQ3 | Google Cloud project with **no billing account** (quota overruns fail instead of costing money) | **Accepted** ||
+| TQ4 | Start Phase 6 with the six spikes before building features | **Accepted** ||
+| TQ5 | No analytics / crash reporting in MVP (privacy and zero cost); user-initiated "Send diagnostics" only | **Accepted** ||
 
 ---
 
 ## Sources (checked 2026-12-13)
+
+- [Using OAuth 2.0 to access Google APIs — refresh token expiration](https://developers.google.com/identity/protocols/oauth2#expiration): refresh tokens; 7-day expiry in Testing mode; ~6 months unused.
+- [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/): free plan 100,000 requests/day.
 
 - [Choose Google Drive API scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth): `drive.file` is non-sensitive; per-file access via the Picker.
 - [Choose Google Sheets API scopes](https://developers.google.com/workspace/sheets/api/scopes): `spreadsheets` is sensitive.

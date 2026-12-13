@@ -58,6 +58,8 @@ Data is stored in the **owner's own Google Sheet**, created automatically in the
 | D-19 | Scanning & AI cost | **Basic Scan** (on-device text reading, free, no key) by default. **Smart Scan** (Gemini) optional, using the Owner's own free key, stored in the Owner's private settings file in Drive. MyAccount pays nothing | 2026-12-11 |
 | D-20 | Document numbering per person | Each person has a fixed slice of each month's numbers: Owner `0001–0999`, Staff 1 `1001–1999` … Staff 9 `9001–9999` (§8.1) | 2026-12-11 |
 | D-21 | Secrets location | The Owner's secrets (own AI key) live in a **private settings file in the Owner's Drive**, never shared and never in the Main Books | 2026-12-11 |
+| D-22 | Staying signed in | A **stateless sign-in helper on Cloudflare's free plan** holds the Google client secret so users stay signed in for months. It stores nothing and never sees business data. *Relaxes D-15: still RM0, still no database or paid server* | 2026-12-13 |
+| D-23 | Hosting and setup | Website and app on **GitHub Pages**; GitHub Actions publish the site and the helper automatically. The product owner's one-time setup is [setup/SETUP_GUIDE.md](setup/SETUP_GUIDE.md). Architecture decisions TQ1–TQ5 accepted ([ARCHITECTURE.md](ARCHITECTURE.md) §15) | 2026-12-13 |
 
 ---
 

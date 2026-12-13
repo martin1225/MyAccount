@@ -1,0 +1,14 @@
+:root { --primary: #0E6B4E; --ground: #F5F6F3; --ink: #16201B; --muted: #5B6660; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink);
+  font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans SC", sans-serif; }
+header { background: var(--primary); color: #fff; padding: 20px; }
+header a { color: #fff; text-decoration: none; font-weight: 700; font-size: 20px; }
+main { max-width: 720px; margin: 0 auto; padding: 24px 20px 48px; }
+h1 { font-size: 28px; line-height: 1.25; margin: 0 0 8px; }
+h2 { font-size: 20px; margin: 28px 0 8px; }
+p, li { color: var(--ink); }
+.muted { color: var(--muted); font-size: 15px; }
+a { color: var(--primary); }
+footer { max-width: 720px; margin: 0 auto; padding: 0 20px 32px; font-size: 15px; color: var(--muted); }
+footer a { margin-right: 16px; }
