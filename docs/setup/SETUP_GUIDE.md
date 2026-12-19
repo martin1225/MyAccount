@@ -4,15 +4,19 @@
 **Time:** about 30 minutes. A computer is easier, but a phone browser works.
 **Cost:** RM0. Never add a credit card or billing account to any of these.
 
-You will end with 3 secret codes and 4 normal codes, typed into GitHub (step 4).
+You will end with 3 secret codes and 3 normal codes, typed into GitHub (step 4).
+
+**Already done for you:** the app is built, tested and set to publish automatically; the website,
+privacy policy and terms are ready; the sign-in helper is built and set to publish itself; the
+app finds the helper's address on its own. **You can try the app in demo mode right after step 1.**
 **Never paste the secret codes into chat**, including to Claude.
 
 | Step | Where | Time |
 |---|---|---|
-| 1 | GitHub: turn on Pages | 1 min |
+| 1 | GitHub: turn on Pages (then try the demo) | 1 min |
 | 2 | Google Cloud: create the MyAccount project | 15 min |
 | 3 | Cloudflare: free account for the sign-in helper | 10 min |
-| 4 | GitHub: paste the codes | 5 min |
+| 4 | GitHub: paste the codes, tap Run once | 5 min |
 | 5 | Tell Claude "setup done" | — |
 
 Screens change from time to time; if a button name differs slightly, pick the closest match.
@@ -23,8 +27,9 @@ Screens change from time to time; if a button name differs slightly, pick the cl
 
 1. Open **github.com/martin1225/MyAccount** → **Settings** → **Pages** (left menu).
 2. Under **Build and deployment → Source**, choose **GitHub Actions**.
-3. Open the **Actions** tab → **Publish website** → **Run workflow** → **Run workflow**.
-4. After about 1 minute, open **https://martin1225.github.io/MyAccount/** — you should see the MyAccount page, with links to the privacy policy and terms.
+3. Open the **Actions** tab → **Publish website and app** → **Run workflow** → **Run workflow**.
+4. After about 2 minutes, open **https://martin1225.github.io/MyAccount/** in Safari → **Open MyAccount** → **Try the demo**.
+   To keep it on your phone: Share button → **Add to Home Screen**.
 
 ---
 
@@ -119,19 +124,17 @@ Menu → **Cloud overview → Dashboard** (or the project picker). Copy the **Pr
 | `GOOGLE_CLIENT_ID` | Step 2d |
 | `GOOGLE_PICKER_API_KEY` | Step 2e |
 | `GOOGLE_PROJECT_NUMBER` | Step 2f |
-| `AUTH_HELPER_URL` | Fill in after step 4b |
 
-### 4b. Publish the sign-in helper
-1. **Actions** tab → **Sign-in helper** → **Run workflow** → **Run workflow**. Wait for the green tick (about 1 minute).
-2. Open the finished run → **deploy** job → in the "wrangler-action" step, find the line with `https://myaccount-auth.<your-subdomain>.workers.dev`.
-3. Open that address followed by `/health` in a browser. It should show `{"ok":true,"configured":true}`.
-4. Add the address (without `/health`) as the repository variable `AUTH_HELPER_URL`.
+### 4b. Publish everything (one tap)
+**Actions** tab → **Sign-in helper** → **Run workflow** → **Run workflow**.
+It publishes the helper, then re-publishes the app with your Google codes (about 3 minutes in all).
+Both runs should end with a green tick. Then open the app and tap **Sign in with Google**.
 
 ---
 
 ## Step 5 — Tell Claude
 
-Say **"setup done"**. Don't paste any codes. Claude reads the normal codes' *names* from the setup and wires the app to them; the secret codes stay in GitHub and Cloudflare.
+Say **"setup done"** (and anything that looked different). Don't paste any codes. Claude checks the runs and the helper's `/health` page; the secret codes stay in GitHub and Cloudflare.
 
 ---
 
@@ -143,6 +146,8 @@ Say **"setup done"**. Don't paste any codes. Claude reads the normal codes' *nam
 | "Publish app" asks for verification | Only if a logo or a sensitive scope was added. Remove the logo / extra scope and try again. |
 | Helper `/health` shows `"configured":false` | `GOOGLE_CLIENT_ID` variable or `GOOGLE_CLIENT_SECRET` secret is missing or misnamed → fix in step 4 and re-run the workflow. |
 | Workflow says "Skipping publish" | One of the step-4 values is missing. |
+| App still says Google sign-in is not set up | The app was published before the codes were added. Actions → **Publish website and app** → Run workflow. |
+| Helper publish fails with "workers.dev subdomain" | Cloudflare → Workers & Pages → pick a workers.dev subdomain (step 3.2), then run it again. |
 | A secret code was pasted somewhere public | Make a new one (Google: *Clients → your client → Add secret*, then delete the old; Cloudflare: *roll* the token) and update step 4. |
 
 ## Later (before public launch, optional)

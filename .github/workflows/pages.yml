@@ -1,11 +1,15 @@
-# Publishes the website (and, from milestone M1, the app) to GitHub Pages
-# on every push. One-time setup: repo Settings → Pages → Source → "GitHub Actions".
-name: Publish website
+# Builds the app and publishes it with the website to GitHub Pages on every push.
+# One-time setup: repo Settings → Pages → Source → "GitHub Actions".
+# Google settings come from repo Settings → Secrets and variables → Actions → Variables
+# (GOOGLE_CLIENT_ID, GOOGLE_PICKER_API_KEY, GOOGLE_PROJECT_NUMBER). The sign-in helper's address
+# is looked up from Cloudflare (or set AUTH_HELPER_URL to override).
+# Without them the app still works in demo mode.
+name: Publish website and app
 
 on:
   push:
     branches: [claude/vibrant-pascal-0c2lk7, main]
-    paths: ["site/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "app/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -25,9 +29,49 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Find the sign-in helper address
+        id: helper
+        env:
+          FIXED: ${{ vars.AUTH_HELPER_URL }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          url="$FIXED"
+          if [ -z "$url" ] && [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ]; then
+            sub=$(curl -fsS -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/subdomain" | jq -r '.result.subdomain // empty' || true)
+            if [ -n "$sub" ]; then
+              cand="https://myaccount-auth.$sub.workers.dev"
+              if curl -fsS "$cand/health" | grep -q '"configured":true'; then url="$cand"; fi
+            fi
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          if [ -n "$url" ]; then echo "Sign-in helper: $url"; else echo "::notice::No sign-in helper yet; Google sign-in will need re-approval more often until it is set up."; fi
+      - name: Test and build the app
+        working-directory: app
+        env:
+          APP_BASE: /${{ github.event.repository.name }}/app/
+          VITE_APP_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/app/
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          VITE_GOOGLE_PICKER_API_KEY: ${{ vars.GOOGLE_PICKER_API_KEY }}
+          VITE_GOOGLE_PROJECT_NUMBER: ${{ vars.GOOGLE_PROJECT_NUMBER }}
+          VITE_AUTH_HELPER_URL: ${{ steps.helper.outputs.url }}
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Put the website and app together
+        run: |
+          mkdir -p public
+          cp -r site/. public/
+          cp -r app/dist public/app
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: public
       - id: deployment
         uses: actions/deploy-pages@v4
